@@ -18,12 +18,12 @@ await send('Page.enable'); await send('Runtime.enable');
 await send('Page.navigate', { url: 'file:///' + join(dir, '_render.html').replace(/\\/g, '/') });
 await sleep(2500);
 const r = await send('Runtime.evaluate', { returnByValue: true, expression: `(() => {
-  const svg = document.querySelector('svg'); const out = { boxes: [], issues: [] };
+  const svg = document.querySelector('svg'); const out = { boxes: [], issues: [] }; const [vx, vy, vw, vh] = svg.getAttribute('viewBox').split(/\s+/).map(Number); const TW = vw + 2 * vx, TH = vh + 2 * vy;
   const texts = [...svg.querySelectorAll('text')].filter(t => !t.closest('#car-999'));
   for (const t of texts) { const b = t.getBBox(); out.boxes.push({ s: t.textContent, x: b.x, y: b.y, w: b.width, h: b.height }); }
-  for (const sel of ['#car-999', '#qr-application-form', '#logo-mark']) { const el = svg.querySelector(sel); if (!el) continue; const r = el.getBoundingClientRect(), sv = svg.getBoundingClientRect(), k = 426 / sv.width; out.boxes.push({ s: sel, x: (r.left - sv.left) * k - 3, y: (r.top - sv.top) * k - 3, w: r.width * k, h: r.height * k }); }
+  for (const sel of ['#car-999', '#qr-application-form', '#logo-mark']) { const el = svg.querySelector(sel); if (!el) continue; const r = el.getBoundingClientRect(), sv = svg.getBoundingClientRect(), k = vw / sv.width; out.boxes.push({ s: sel, x: (r.left - sv.left) * k + vx, y: (r.top - sv.top) * k + vy, w: r.width * k, h: r.height * k }); }
   for (const b of out.boxes) {
-    if (b.x < ${SAFE} || b.y < ${SAFE} || b.x + b.w > 420 - ${SAFE} || b.y + b.h > 594 - ${SAFE}) out.issues.push('near edge: ' + b.s + ' ' + JSON.stringify([+b.x.toFixed(1), +b.y.toFixed(1), +(b.x+b.w).toFixed(1), +(b.y+b.h).toFixed(1)]));
+    if (b.x < ${SAFE} || b.y < ${SAFE} || b.x + b.w > TW - ${SAFE} || b.y + b.h > TH - ${SAFE}) out.issues.push('near edge: ' + b.s + ' ' + JSON.stringify([+b.x.toFixed(1), +b.y.toFixed(1), +(b.x+b.w).toFixed(1), +(b.y+b.h).toFixed(1)]));
   }
   const pad = 0.4;
   for (let i = 0; i < out.boxes.length; i++) for (let j = i + 1; j < out.boxes.length; j++) {

@@ -11,6 +11,16 @@ from fontTools.ttLib import TTFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = sys.argv[1]
+# Page: a2 (print shop, 3 mm bleed), a4 or letter (office printers, no bleed).
+# Layout is drawn in design units on a 594-unit-tall page and scaled to paper size;
+# A4 has A2's proportions, Letter is a little wider, so it gets a wider layout.
+PAGE = (sys.argv[2] if len(sys.argv) > 2 else 'a2').lower()
+PAGES = {
+    'a2': dict(W=420, pw=420.0, ph=594.0, bleed=3, name='A2'),
+    'a4': dict(W=420, pw=210.0, ph=297.0, bleed=0, name='A4'),
+    'letter': dict(W=round(594 * 215.9 / 279.4, 1), pw=215.9, ph=279.4, bleed=0, name='letter'),
+}
+CFG = PAGES[PAGE]
 os.makedirs(os.path.join(OUT, 'fonts'), exist_ok=True)
 
 FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSc4p8znoZhYt5e3m5y8SWBUHf52sX_6h8zfO-Xc7dvbm9TyLg/viewform'
@@ -152,7 +162,7 @@ def qr_group(x, y, size):
 
 # ---- layout (mm, trim coordinates; 3 mm bleed added around) -------------------
 # Simple recruitment layout: one promise, three plain answers, one action.
-W, H, BLEED, M = 420, 594, 3, 30
+W, H, BLEED, M = CFG['W'], 594, CFG['bleed'] * CFG['W'] / CFG['pw'], 30
 GROUND = 262            # charcoal / cream line, the car stands on it
 BAND = 470              # cream / burgundy line
 parts = []
@@ -224,14 +234,15 @@ def face(path, family, weights):
             f"font-weight:{weights};font-style:normal;}}")
 
 svg = f'''<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="{W + 2 * BLEED}mm" height="{H + 2 * BLEED}mm"
+<svg xmlns="http://www.w3.org/2000/svg" width="{CFG['pw'] + 2 * CFG['bleed']:.1f}mm" height="{CFG['ph'] + 2 * CFG['bleed']:.1f}mm"
      viewBox="{-BLEED} {-BLEED} {W + 2 * BLEED} {H + 2 * BLEED}">
-<title>Torpedo Kid recruitment poster, A2</title>
-<desc>A2 portrait, 420 x 594 mm trim with 3 mm bleed on every side. Units are millimetres.
+<title>Torpedo Kid recruitment poster, {CFG['name']}</title>
+<desc>{CFG['name']} portrait, {CFG['pw']:g} x {CFG['ph']:g} mm{' trim with ' + str(CFG['bleed']) + ' mm bleed on every side' if CFG['bleed'] else ', no bleed (office printing)'}. Drawn in design units, scaled to the page.
 Fonts: Besley Medium and Familjen Grotesk Regular, Medium, SemiBold and Bold (SIL Open Font License), embedded and supplied in fonts/.
 QR code: {FORM_URL}</desc>
 <defs><style>{''.join(face(p, fam, w) for p, fam, w in STATIC)}</style></defs>
 {chr(10).join(parts)}
 </svg>'''
-open(os.path.join(OUT, 'torpedo-kid-poster-A2.svg'), 'w', encoding='utf-8').write(svg)
-print(f'QR version {qr.version}, error level {qr.error}, {n} modules, module {module:.2f} mm, panel {QR_SIZE} mm')
+open(os.path.join(OUT, f"torpedo-kid-poster-{CFG['name']}.svg"), 'w', encoding='utf-8').write(svg)
+k = CFG['pw'] / W
+print(f"{CFG['name']}: QR version {qr.version}, error level {qr.error}, {n} modules, printed module {module * k:.2f} mm, printed panel {QR_SIZE * k:.0f} mm")
