@@ -6,6 +6,7 @@ import qtronic from './assets/images/torpedo/partners/q-tronic.svg';
 import evEurope from './assets/images/torpedo/partners/ev-europe.svg';
 import summa from './assets/images/torpedo/partners/summa.svg';
 import tailorSteel from './assets/images/torpedo/partners/247tailorsteel.svg';
+import tectonic3d from './assets/images/torpedo/partners/tectonic-3d.svg';
 import { getPermalink } from './utils/permalinks';
 
 export const contact = {
@@ -52,6 +53,7 @@ export const partners: Partner[] = [
   },
   { name: '247TailorSteel', href: 'https://247tailorsteel.com/', logo: tailorSteel, height: 3.75 },
   { name: 'BatteryCenter' },
+  { name: 'Tectonic 3D', href: 'https://tectonic-3d.com/', logo: tectonic3d, height: 2 },
 ];
 
 export const nav = [
